@@ -1,8 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Web;
 using GadgetsOnline.Models;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Extensions;
+
 
 namespace GadgetsOnline.Services
 {
@@ -13,7 +15,7 @@ namespace GadgetsOnline.Services
 
         public const string CartSessionKey = "CartId";
 
-        public static ShoppingCart GetCart(HttpContextBase context)
+        public static ShoppingCart GetCart(HttpContext context)
         {
             var cart = new ShoppingCart();
             cart.ShoppingCartId = cart.GetCartId(context);
@@ -70,29 +72,32 @@ namespace GadgetsOnline.Services
             store.SaveChanges();
         }
 
-        public string GetCartId(HttpContextBase context)
+        public string GetCartId(HttpContext context)
         {
-            if (context.Session[CartSessionKey] == null)
+            string cartId = context.Session.GetString(CartSessionKey);
+            if (cartId == null)
             {
                 if (!string.IsNullOrWhiteSpace(context.User.Identity.Name))
                 {
-                    context.Session[CartSessionKey] = context.User.Identity.Name;
+                    cartId = context.User.Identity.Name;
+                    context.Session.SetString(CartSessionKey, cartId);
                 }
                 else
                 {
-                    // Generate a new random GUID using System.Guid class
+// Generate a new random GUID using System.Guid class
                     Guid tempCartId = Guid.NewGuid();
 
                     // Send tempCartId back to client as a cookie
-                    context.Session[CartSessionKey] = tempCartId.ToString();
+                    cartId = tempCartId.ToString();
+                    context.Session.SetString(CartSessionKey, cartId);
                 }
             }
 
-            return context.Session[CartSessionKey].ToString();
+            return cartId;
         }
 
         public void AddToCart(int id)
-        {            
+        {
             var cartItem = store.Carts.SingleOrDefault(
                         c => c.CartId == ShoppingCartId
                         && c.ProductId == id);
